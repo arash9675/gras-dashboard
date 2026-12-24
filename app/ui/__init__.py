@@ -1,6 +1,6 @@
 """UI building blocks shared by the pages.
 
-  theme    - Material 3 styling, colours and small drawing helpers (card, kpi, ...)
+  theme    - stylesheet, chart template and small drawing helpers (card, kpi, chart, ...)
   state    - chosen polygon set and datasets, cached data, filters
   mapview  - the MapLibre map component (components/maplibre/index.html)
 

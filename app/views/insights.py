@@ -34,19 +34,18 @@ run_key = run["id"] if run else None
 cols = st.columns(2, gap="medium")
 for n, ins in enumerate(lib.INSIGHTS):
     with cols[n % 2]:
-        c = ui.card()
-        c.markdown(f'<div class="md-cardtitle"><span class="md-step">{n + 1}</span>{ins.title}</div>'
-                   f'<div class="md-sub" style="margin:0 0 8px 38px">{ins.question}</div>', unsafe_allow_html=True)
+        c = ui.card(ins.title)
+        c.markdown(f'<div class="g-note">{ins.question}</div>', unsafe_allow_html=True)
         try:
             df = _run(ins.key, sid, run_key)
         except Exception as e:  # noqa: BLE001 - one broken query must not hide the others
             c.error(f"Query failed: {e}")
             continue
-        c.markdown(f'<div class="callout info" style="margin:4px 0 10px 0">{ins.answer(df) if not df.empty else "No rows for this set."}</div>',
+        c.markdown(f'<div class="answer">{ins.answer(df) if not df.empty else "No rows for this set."}</div>',
                    unsafe_allow_html=True)
         fig = ins.chart(df) if not df.empty else None
         if fig is not None:
-            c.plotly_chart(fig, use_container_width=True, key=f"ins_{ins.key}")
+            ui.chart(fig, c, key=f"ins_{ins.key}")
         elif not df.empty:
             c.dataframe(lib.for_display(df).head(15), hide_index=True,
                         use_container_width=True, height=min(38 + 35 * min(len(df), 15), 420))

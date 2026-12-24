@@ -28,6 +28,7 @@ import time
 import ee
 
 from core.config import load_ee_credentials, settings
+from core.palette import FORTY_COLOR, GFC_COLOR
 
 log = logging.getLogger("earth_engine")
 
@@ -75,7 +76,7 @@ FORTY_CLASSES = {
     5: ("Tree crops / agroforestry", "#E6AB02"),
     6: ("Other land", "#FDE278"),
 }
-GFC_FOREST_COLOR = "#4D9221"
+GFC_FOREST_COLOR = GFC_COLOR
 
 # Stored on every extraction run so a result can be traced back to its recipe.
 METHOD = ("gfc=unmask(Map,0); forty=argmax(5 bands + 250-sum); "
@@ -148,7 +149,7 @@ def forty_confidence() -> ee.Image:
 
 # Colours of the "where they differ" layer: GFC2020 forest without ForTy trees,
 # and ForTy trees without GFC2020 forest. Pixels where they agree stay clear.
-DIFFER_COLORS = {"GFC2020 forest only": "#1A73E8", "ForTy trees only": "#E8710A"}
+DIFFER_COLORS = {"GFC2020 forest only": GFC_COLOR, "ForTy trees only": FORTY_COLOR}
 
 
 def tile_urls() -> dict[str, str]:

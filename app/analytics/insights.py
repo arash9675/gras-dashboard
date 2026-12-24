@@ -19,6 +19,7 @@ import plotly.graph_objects as go
 from core import db
 from core.palette import CATEGORY_COLORS as CAT
 from core.palette import FORTY_COLOR as FORTY
+from core.palette import FORTY_SHADES, INK, INK_2, REASON_COLORS
 from core.palette import GFC_COLOR as GFC
 from pipeline.earth_engine import FORTY_CLASSES as _CLASSES
 
@@ -33,8 +34,7 @@ def pct(x) -> str:
 
 
 def _layout(fig, height=300):
-    fig.update_layout(height=height, margin=dict(l=0, r=0, t=10, b=0), font=dict(family="Roboto"),
-                      legend=dict(orientation="h", y=-0.3, title=None), plot_bgcolor="white")
+    fig.update_layout(height=height, legend=dict(title=None), xaxis_title=None, yaxis_title=None)
     return fig
 
 
@@ -162,9 +162,9 @@ def _a_profile(d):
 def _c_headline(d):
     c = d[d["cluster"] != "All clusters"]
     f = go.Figure()
-    for col, name, color in [("gfc_forest", "GFC2020 forest", GFC), ("forty_trees", "ForTy trees (1-5)", "#FDD663"),
-                             ("forty_forest_1_4", "ForTy forest (1-4)", "#F29900"),
-                             ("forty_natural", "ForTy natural (1-2)", "#B06000")]:
+    for col, name, color in [("gfc_forest", "GFC2020 forest", GFC), ("forty_trees", "ForTy trees (1-5)", FORTY_SHADES[0]),
+                             ("forty_forest_1_4", "ForTy forest (1-4)", FORTY_SHADES[1]),
+                             ("forty_natural", "ForTy natural (1-2)", FORTY_SHADES[2])]:
         f.add_bar(x=c["cluster"], y=c[col], name=name, marker_color=color, hovertemplate="%{y:.0%}")
     f.update_layout(barmode="group", yaxis=dict(tickformat=".0%", range=[0, 1]))
     return _layout(f)
@@ -173,9 +173,10 @@ def _c_headline(d):
 def _c_reasons(d):
     c = d[d["cluster"] != "All clusters"]
     f = go.Figure()
-    for col, name, color in [("natural_forest", "Natural forest", "#D93025"),
-                             ("planted_plantation", "Planted / plantation", "#E65FA9"),
-                             ("tree_crops", "Tree crops", "#E6AB02"), ("other_land", "Other land", "#BDC1C6")]:
+    for col, name, color in [("natural_forest", "Natural forest", REASON_COLORS["Natural forest"]),
+                             ("planted_plantation", "Planted / plantation", REASON_COLORS["Planted / plantation"]),
+                             ("tree_crops", "Tree crops", REASON_COLORS["Tree crops"]),
+                             ("other_land", "Other land", REASON_COLORS["Other land"])]:
         f.add_bar(y=c["cluster"], x=c[col], name=name, orientation="h", marker_color=color, hovertemplate="%{x:.0%}")
     f.update_layout(barmode="stack", xaxis=dict(tickformat=".0%", range=[0, 1]))
     return _layout(f, 240)
@@ -208,12 +209,18 @@ def _c_loss(d):
                color_discrete_map={v[0]: v[1] for v in LOSS_COLS.values()},
                labels={"ha": "ha", "year": ""})
     f.update_traces(hovertemplate="%{x}: %{y:,.2f} ha<extra>%{fullData.name}</extra>",
-                    textposition="outside", textfont=dict(size=10, color="#444746"), cliponaxis=False)
+                    textposition="outside", textfont=dict(size=10, color=INK_2), cliponaxis=False)
     f.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
     f.update_xaxes(showticklabels=True, tickangle=0, type="category")
-    f.update_yaxes(matches=None, showticklabels=True)
+    f.update_yaxes(matches=None, showticklabels=True, title=None)
+    # Headroom above the tallest bar, so its polygon count stays clear of the panel title.
+    totals = long.groupby(["cluster", "year"])["ha"].sum().groupby("cluster").max()
+    for a in list(f.layout.annotations):
+        ref = next(t.yaxis for t in f.data if f.layout["yaxis" + t.yaxis[1:]].domain[1] <= a.y + 1e-6
+                   and a.y - f.layout["yaxis" + t.yaxis[1:]].domain[1] < 0.05
+                   and f.layout["xaxis" + t.xaxis[1:]].domain[0] <= a.x <= f.layout["xaxis" + t.xaxis[1:]].domain[1])
+        f.layout["yaxis" + ref[1:]].range = [0, totals[a.text] * 1.18]
     f = _layout(f, 560)
-    f.update_layout(margin=dict(l=0, r=0, t=30, b=0), legend=dict(orientation="h", y=-0.12, title=None))
     return f
 
 
@@ -225,14 +232,13 @@ def _c_cat(d):
 
 def _c_size(d):
     d = d.sort_values("min_area_m2")
-    x = d["min_area_m2"].astype(str) + " m²"
+    # The number of polygons kept sits under each cut-off, so the chart needs only one y axis.
+    x = [f"{a} m²<br>n = {n}" for a, n in zip(d["min_area_m2"], d["polygons"], strict=True)]
     f = go.Figure()
-    f.add_bar(x=x, y=d["polygons"], name="Polygons kept", yaxis="y2", marker_color="rgba(154,160,166,.35)")
     for col, name, color in [("gfc_forest", "GFC2020 forest", GFC), ("forty_trees", "ForTy trees", FORTY),
-                             ("pixel_agreement", "Agreement", "#202124")]:
-        f.add_scatter(x=x, y=d[col], name=name, mode="lines+markers", line=dict(color=color, width=2.5))
-    f.update_layout(yaxis=dict(tickformat=".0%", range=[0, 1.05]),
-                    yaxis2=dict(overlaying="y", side="right", showgrid=False))
+                             ("pixel_agreement", "Agreement", INK)]:
+        f.add_scatter(x=x, y=d[col], name=name, mode="lines+markers", line=dict(color=color, width=2))
+    f.update_layout(yaxis=dict(tickformat=".0%", range=[0, 1.05]))
     return _layout(f)
 
 

@@ -54,7 +54,7 @@ def show_trace(a: agent.Answer, key: str) -> None:
             fig = specs.render(c.chart, data)
             st.markdown(f"**{c.chart['title']}**")
             if fig is not None:
-                st.plotly_chart(fig, use_container_width=True, key=f"{key}_fig{i}")
+                ui.chart(fig, key=f"{key}_fig{i}")
             else:
                 st.dataframe(data, hide_index=True, use_container_width=True)
             if st.button("Save to My dashboards", key=f"{key}_save{i}", icon=":material/bookmark_add:"):
@@ -91,7 +91,7 @@ with st.expander("What can I ask?", expanded=not chat, icon=":material/help:"):
     st.markdown(HELP)
 
 if not chat:
-    st.markdown('<div class="md-section">Try one of these</div>', unsafe_allow_html=True)
+    st.markdown('<div class="g-label">Try one of these</div>', unsafe_allow_html=True)
     cols = st.columns(3)
     for i, s in enumerate(SUGGESTED):
         if cols[i % 3].button(s, key=f"sugg{i}", use_container_width=True):

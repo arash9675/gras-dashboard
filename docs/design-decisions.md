@@ -130,11 +130,15 @@ far apart, so two bounding boxes name them; anything else is "other".
 
 ## Interface
 
-### 18. Streamlit with a Material 3 skin
+### 18. Streamlit with its own stylesheet
 Streamlit keeps the whole app in Python, which suits a data team that has to
-maintain it. On top of its default look we inject one Material 3 stylesheet
-(Roboto, Google blue, cards, pill buttons, navigation drawer) and draw repeated
-elements with small helpers, so pages never write CSS.
+maintain it. On top of its default look we inject one stylesheet and one
+Plotly template, and draw repeated elements with small helpers, so pages never
+write CSS. The interface is neutral so that colour can carry the data: GFC2020 is
+blue and ForTy orange on every page, a pair that colour-blind readers can tell
+apart. ForTy's class colours stay as published in its catalog; the plantation pink
+and planted-forest blue are close for some readers, so every chart that uses them
+also has a legend and hover values.
 *Trade-off:* less control than a React front end, and every click reruns the page.
 
 ### 19. An open-source map as a small custom component

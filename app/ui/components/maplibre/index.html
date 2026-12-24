@@ -16,19 +16,19 @@
 <head>
 <meta charset="utf-8">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
-  html, body {margin: 0; padding: 0; font-family: Roboto, Arial, sans-serif;}
-  #wrap {position: relative; border-radius: 16px; overflow: hidden; border: 1px solid #DADCE0;}
+  html, body {margin: 0; padding: 0; font-family: "Public Sans", "Segoe UI", Arial, sans-serif;}
+  #wrap {position: relative; border-radius: 8px; overflow: hidden; border: 1px solid #DCE3DE;}
   #map {width: 100%;}
-  .fab {position: absolute; left: 12px; bottom: 30px; z-index: 2; background: #fff; border: 0; border-radius: 12px;
-        height: 40px; padding: 0 14px; font: 500 13px Roboto, Arial; color: #1A73E8; cursor: pointer;
-        box-shadow: 0 1px 3px rgba(60,64,67,.3), 0 4px 8px 3px rgba(60,64,67,.15);}
-  .maplibregl-popup-content {border-radius: 12px; font: 13px Roboto, Arial; padding: 10px 12px;
-                             box-shadow: 0 1px 3px rgba(60,64,67,.3), 0 4px 8px 3px rgba(60,64,67,.15);}
-  .maplibregl-ctrl-group {border-radius: 12px !important;}
-  .zoomchip {position: absolute; top: 12px; right: 12px; z-index: 2; display: none; font-size: 12px; color: #3C4043;
+  .fab {position: absolute; left: 12px; bottom: 30px; z-index: 2; background: #fff; border: 0; border-radius: 6px;
+        height: 40px; padding: 0 14px; font: 600 13px "Public Sans", "Segoe UI", Arial; color: #1D4A38; cursor: pointer;
+        box-shadow: 0 1px 4px rgba(23,33,28,.28);}
+  .maplibregl-popup-content {border-radius: 6px; font: 13px "Public Sans", "Segoe UI", Arial; padding: 10px 12px;
+                             box-shadow: 0 1px 4px rgba(23,33,28,.28);}
+  .maplibregl-ctrl-group {border-radius: 6px !important;}
+  .zoomchip {position: absolute; top: 12px; right: 12px; z-index: 2; display: none; font-size: 12px; color: #17211C;
               background: #fff; border-radius: 8px; padding: 6px 10px; box-shadow: 0 1px 3px rgba(60,64,67,.3);}
 </style>
 </head>
@@ -36,7 +36,7 @@
 <div id="wrap">
   <div id="map"></div>
   <div class="zoomchip" id="zoomnote">Zoom in to see the dataset layer</div>
-  <button class="fab" id="fit" title="Zoom to the selected polygons">⤢ Fit to polygons</button>
+  <button class="fab" id="fit" title="Zoom to the selected polygons">Fit to polygons</button>
 </div>
 <script>
 const send = (type, extra) => window.parent.postMessage(Object.assign({isStreamlitMessage: true, type}, extra), "*");
@@ -88,7 +88,7 @@ function buildMap(a) {
               "circle-color": ["get", "color"], "circle-opacity": ["case", ["get", "tiny"], 0.55, 0.95],
               "circle-stroke-color": "#fff", "circle-stroke-width": 1.5}});
     map.addLayer({id: "pts-sel", type: "circle", source: "pts", filter: ["==", ["get", "id"], -1],
-      paint: {"circle-radius": 10, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#1F1F1F",
+      paint: {"circle-radius": 10, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#17211C",
               "circle-stroke-width": 3}});
     for (const id of ["poly-fill", "pts"]) {
       map.on("click", id, e => {

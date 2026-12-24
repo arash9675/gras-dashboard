@@ -8,6 +8,7 @@ and every page reads them through the functions here.
 from __future__ import annotations
 
 import hashlib
+from html import escape
 
 import pandas as pd
 import streamlit as st
@@ -47,16 +48,19 @@ def current_datasets() -> list[str]:
 
 
 def page_header(title: str, subtitle: str = "", show_selection: bool = True) -> None:
-    """Page title with chips for the chosen polygon set and datasets."""
-    chips = ""
+    """Page title, an optional line on what the page is for, and what is selected."""
+    html = f"<h1>{title}</h1>"
+    if subtitle:
+        html += f'<p class="g-sub">{subtitle}</p>'
     if show_selection:
+        parts = []
         s = db.polygon_set(current_set_id()) if current_set_id() else None
         if s:
-            chips += f'<span class="md-chip on">▤ {s["name"]} · {s["n_polygons"]} polygons</span>'
-        chips += "".join(f'<span class="md-chip on">◫ {DATASETS[d]["label"]}</span>' for d in current_datasets())
-    st.markdown(f'<div class="md-appbar"><h1>{title}</h1>{chips}</div>', unsafe_allow_html=True)
-    if subtitle:
-        st.markdown(f'<div class="md-sub">{subtitle}</div>', unsafe_allow_html=True)
+            parts.append(f'<span><b>{escape(s["name"])}</b>, {s["n_polygons"]} polygons</span>')
+        parts += [f'<span><span class="sw" style="background:{DATASETS[d]["color"]}"></span>{DATASETS[d]["label"]}</span>'
+                  for d in current_datasets()]
+        html += f'<div class="g-context">{"".join(parts)}</div>'
+    st.markdown(f'<div class="g-head">{html}</div>', unsafe_allow_html=True)
 
 
 def sidebar_status() -> None:
@@ -107,10 +111,11 @@ def _checkbox_group(container, title: str, options: list[str], store: str, defau
                     cols: int = 2) -> list[str]:
     """One filter as a group of checkboxes; returns the ticked options."""
     saved: dict = st.session_state.setdefault(store, {})
-    container.markdown(f'<div class="md-section">{title}</div>', unsafe_allow_html=True)
-    grid = container.columns(cols)
+    container.markdown(f'<div class="g-label">{title}</div>', unsafe_allow_html=True)
     chosen = []
     for i, opt in enumerate(options):
+        if i % cols == 0:   # a new row each time, so the order also holds when phones stack the columns
+            grid = container.columns(cols)
         val = grid[i % cols].checkbox(opt, value=saved.get(opt, opt not in default_off),
                                       key=f"{store}_{opt}_{st.session_state.get('_page', '')}")
         saved[opt] = val
@@ -121,7 +126,7 @@ def _checkbox_group(container, title: str, options: list[str], store: str, defau
 
 def _dataset_checkboxes(container) -> None:
     """GFC2020 / ForTy, one or both - the last ticked box cannot be unticked."""
-    container.markdown('<div class="md-section">Datasets</div>', unsafe_allow_html=True)
+    container.markdown('<div class="g-label">Datasets</div>', unsafe_allow_html=True)
     current = current_datasets()
     chosen = [k for k in DATASETS
               if container.checkbox(DATASETS[k]["label"], value=k in current,
@@ -150,7 +155,7 @@ def filter_bar(df: pd.DataFrame, split: bool = False, inline: bool = False):
         ds_col, cl_col, yr_col, sz_col = c.columns([1.1, 1.1, 1.3, 1], gap="medium")
         _dataset_checkboxes(ds_col)
         sel_cl = _checkbox_group(cl_col, "Location cluster (k-means)", clusters, "_f_cluster", cols=1)
-        sel_years = _checkbox_group(yr_col, "Year of deforestation", years, "_f_year", cols=3)
+        sel_years = _checkbox_group(yr_col, "Year of deforestation", years, "_f_year")
         sel_sizes = _checkbox_group(sz_col, "Polygon size (10 m pixels)", sizes, "_f_size",
                                     default_off=("<1 px",), cols=1)
         note = c.caption

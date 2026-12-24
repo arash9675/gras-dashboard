@@ -1,10 +1,10 @@
-# Google Material 3 colours (Google blue primary, neutral surfaces).
+# Neutral interface colours; the data colours live in core/palette.py.
 [theme]
 base = "light"
-primaryColor = "#1A73E8"
+primaryColor = "#1D4A38"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F8FAFD"
-textColor = "#1F1F1F"
+secondaryBackgroundColor = "#F1F5F2"
+textColor = "#17211C"
 font = "sans serif"
 
 [client]

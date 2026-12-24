@@ -15,7 +15,7 @@ from pipeline import earth_engine as eec
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 st.set_page_config(page_title="GRAS forest dataset comparison", page_icon=":material/forest:",
-                   layout="wide", initial_sidebar_state="expanded")
+                   layout="wide", initial_sidebar_state="auto")
 
 eec.init_ee()  # no-op once connected; retried at most once a minute on failure
 ui.inject_css()
@@ -40,7 +40,6 @@ pages = {
 }
 
 with st.sidebar:
-    st.markdown("### :material/forest: GRAS forest check")
     st.caption("JRC GFC2020 v4 vs ForTy 2020 v1.0 on confirmed post-2020 deforestation polygons")
 
 nav = st.navigation(pages)

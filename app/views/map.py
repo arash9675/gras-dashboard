@@ -36,8 +36,8 @@ if df.empty:
 # ------------------------------------------------------------------
 # Polygon colour
 # ------------------------------------------------------------------
-GFC_BINS = [(0.0, "#BDC1C6", "0–20%"), (0.2, "#CEEAD6", "20–40%"), (0.4, "#81C995", "40–60%"),
-            (0.6, "#34A853", "60–80%"), (0.8, "#137333", "80–100%")]
+GFC_BINS = list(zip([0.0, 0.2, 0.4, 0.6, 0.8], ui.GFC_RAMP,
+                    ["0–20%", "20–40%", "40–60%", "60–80%", "80–100%"], strict=True))
 COLOUR_MODES = {}
 if has_gfc:
     COLOUR_MODES["gfc"] = "GFC2020: share mapped as forest"
@@ -75,13 +75,13 @@ if layer_name and layer is None:
 
 def color_of(r) -> str:
     if mode == "agree":
-        return ui.CATEGORY_COLORS.get(r["category"], "#9AA0A6")
+        return ui.CATEGORY_COLORS.get(r["category"], ui.NEUTRAL)
     if mode == "gfc":
         v = r["gfc_forest"]
         if v is None or v != v:
-            return "#9AA0A6"
+            return ui.NEUTRAL
         return [c for lo, c, _ in GFC_BINS if v >= lo - 1e-9][-1]
-    return ui.FORTY_CLASS_COLORS.get(r["forty_dominant"], "#9AA0A6")
+    return ui.FORTY_CLASS_COLORS.get(r["forty_dominant"], ui.NEUTRAL)
 
 
 if mode == "agree":
@@ -131,7 +131,7 @@ with left:
     out = map_view(fc, bounds, ui.fit_key(df, ui.current_set_id()), selected=sel,
                    select_key=f"{sel}-{st.session_state.get('_sel_nonce', 0)}", focus=focus, height=620,
                    basemap=basemap, layer=layer)
-    st.markdown(f'<div class="md-section">{legend_title}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="g-label">{legend_title}</div>', unsafe_allow_html=True)
     ui.legend(legend)
     if layer:
         if layer_name == "gfc":
@@ -140,7 +140,7 @@ with left:
             layer_legend = {n: c for n, c in eec.FORTY_CLASSES.values()}
         else:
             layer_legend = eec.DIFFER_COLORS
-        st.markdown(f'<div class="md-section">Dataset layer: {LAYERS[layer_name]} (10 m pixels, from zoom '
+        st.markdown(f'<div class="g-label">Dataset layer: {LAYERS[layer_name]} (10 m pixels, from zoom '
                     f'{LAYER_MINZOOM})</div>', unsafe_allow_html=True)
         ui.legend(layer_legend)
     st.caption("Dashed outlines and faded dots, when '<1 px' is ticked: polygons smaller than one 10 m pixel.")
@@ -175,39 +175,35 @@ with right:
         k = c.columns(len(datasets))
         i = 0
         if has_gfc:
-            ui.kpi(k[i], "GFC2020 forest", ui.pct(v["gfc_forest"].mean()), "mean share")
+            ui.kpi(k[i], "GFC2020", ui.pct(v["gfc_forest"].mean()), "forest, mean share", ui.GFC_COLOR)
             i += 1
         if has_forty:
-            ui.kpi(k[i], "ForTy trees", ui.pct(v["forty_tree"].mean()), "mean share, classes 1-5")
+            ui.kpi(k[i], "ForTy", ui.pct(v["forty_tree"].mean()), "trees, mean share", ui.FORTY_COLOR)
         c.caption("Click a polygon or dot on the map, or pick one above.")
         if has_gfc and has_forty:
             cat = df["category"].value_counts()
             c.markdown("**Do the two agree?** (polygons)")
-            for name, color in ui.CATEGORY_COLORS.items():
-                c.markdown(f'<span class="pill" style="background:{color}">{cat.get(name, 0)}</span> {name}',
-                           unsafe_allow_html=True)
+            ui.tally(c, [(color, name, str(cat.get(name, 0)), "") for name, color in ui.CATEGORY_COLORS.items()])
         else:
             dom = df["forty_dominant"].value_counts() if has_forty else None
             if dom is not None:
                 c.markdown("**ForTy main type** (polygons)")
-                for name, color in ui.FORTY_CLASS_COLORS.items():
-                    c.markdown(f'<span class="pill" style="background:{color}">{dom.get(name, 0)}</span> {name}',
-                               unsafe_allow_html=True)
+                ui.tally(c, [(color, name, str(dom.get(name, 0)), "") for name, color in ui.FORTY_CLASS_COLORS.items()])
     else:
         r = rsel
         badge = ""
         if has_gfc and has_forty:
-            cat_color = ui.CATEGORY_COLORS.get(r["category"], "#9AA0A6")
-            badge = f'<span class="pill" style="background:{cat_color}">{r["category"] or "no result"}</span> '
+            cat_color = ui.CATEGORY_COLORS.get(r["category"], ui.NEUTRAL)
+            badge = f'<span class="sw" style="background:{cat_color}"></span><b>{r["category"] or "no result"}</b> · '
         c.markdown(f'{badge}{r["cluster_name"]} · deforested {r["year_label"]}', unsafe_allow_html=True)
         c.markdown(f"**{r['area_m2']:,.0f} m²** (≈ {r['approx_pixels']:.1f} pixels)")
         k = c.columns(len(datasets))
         i = 0
         if has_gfc:
-            ui.kpi(k[i], "GFC2020 forest", ui.pct(r["gfc_forest"]), "of the polygon")
+            ui.kpi(k[i], "GFC2020", ui.pct(r["gfc_forest"]), "forest", ui.GFC_COLOR)
             i += 1
         if has_forty:
-            ui.kpi(k[i], "ForTy trees", ui.pct(r["forty_tree"]), f"confidence {ui.pct(r['forty_conf_mean'])}")
+            ui.kpi(k[i], "ForTy", ui.pct(r["forty_tree"]), f"trees, confidence {ui.pct(r['forty_conf_mean'])}", ui.FORTY_COLOR)
         if r["gfc_forest"] is not None and r["gfc_forest"] == r["gfc_forest"]:
             fig = go.Figure()
             if has_forty:
@@ -217,13 +213,13 @@ with right:
                                 hovertemplate=f"{n}: %{{x:.0%}}<extra></extra>")
             if has_gfc:
                 fig.add_bar(y=["GFC2020"], x=[r["gfc_forest"]], orientation="h",
-                            marker_color=eec.GFC_FOREST_COLOR, hovertemplate="Forest: %{x:.0%}<extra></extra>")
-                fig.add_bar(y=["GFC2020"], x=[1 - r["gfc_forest"]], orientation="h", marker_color="#DADCE0",
+                            marker_color=ui.GFC_COLOR, hovertemplate="Forest: %{x:.0%}<extra></extra>")
+                fig.add_bar(y=["GFC2020"], x=[1 - r["gfc_forest"]], orientation="h", marker_color=ui.RULE,
                             hovertemplate="Not forest: %{x:.0%}<extra></extra>")
-            fig.update_layout(barmode="stack", height=60 + 55 * len(datasets), margin=dict(l=0, r=0, t=6, b=0),
-                              showlegend=False, xaxis=dict(tickformat=".0%", range=[0, 1]), font=dict(family="Roboto"))
+            fig.update_layout(barmode="stack", height=60 + 55 * len(datasets),
+                              showlegend=False, xaxis=dict(tickformat=".0%", range=[0, 1]))
             c.markdown("**What each dataset says inside the polygon**")
-            c.plotly_chart(fig, use_container_width=True, key=f"insp_{sel}")
+            ui.chart(fig, c, key=f"insp_{sel}")
             if has_gfc and has_forty:
                 c.markdown(
                     f"| Same pixels | ForTy: trees | ForTy: no trees |\n|---|---|---|\n"

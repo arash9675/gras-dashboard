@@ -35,12 +35,12 @@ with tabs[0]:
     with c1:
         short = ["Primary", "Natural regen.", "Planted", "Plantation", "Tree crops", "Other land"]
         fig = px.imshow(mat.values, x=short, y=list(mat.index), text_auto=".1%",
-                        color_continuous_scale="YlGn", zmin=0, zmax=max(0.01, mat.values.max()), aspect="auto")
+                        color_continuous_scale=["#F1F5F2", "#8FB5A2", "#1D4A38"], zmin=0, zmax=max(0.01, mat.values.max()), aspect="auto")
         fig.update_traces(hovertemplate="%{y} × %{x}: %{z:.1%}<extra></extra>")
-        fig.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0), coloraxis_showscale=False,
+        fig.update_layout(height=300, coloraxis_showscale=False,
                           xaxis=dict(side="top", title=None, tickangle=0), yaxis=dict(title=None),
                           font=dict(size=13))
-        st.plotly_chart(fig, use_container_width=True)
+        ui.chart(fig)
     with c2:
         nf = mat.loc["GFC non-forest"]
         natural = nf["Primary forest"] + nf["Naturally regenerating"]
@@ -48,15 +48,14 @@ with tabs[0]:
         crops = nf["Tree crops / agroforestry"]
         total_nf = nf.sum()
         st.markdown(f"**Where GFC2020 says non-forest ({ui.pct(total_nf, 1)} of all pixels), ForTy says…**")
-        for label, val, color in [("natural forest: true conflict", natural, "#DC2626"),
-                                  ("planted / plantation: partly definitional", managed, "#E65FA9"),
-                                  ("tree crops: definitional (EUDR excludes)", crops, "#E6AB02"),
-                                  ("other land: both see no forest", nf["Other land"], "#9CA3AF")]:
-            share = val / total_nf if total_nf else 0
-            st.markdown(f'<span class="pill" style="background:{color}">{ui.pct(share)}</span> {label} '
-                        f'<span style="opacity:.65">({ui.pct(val, 1)} of all pixels)</span>',
-                        unsafe_allow_html=True)
-        st.caption("The badges are shares of the GFC2020 non-forest area, so they add up to 100%; the grey "
+        ui.tally(st, [(ui.REASON_COLORS[key], label, ui.pct(val / total_nf if total_nf else 0),
+                       f"{ui.pct(val, 1)} of all pixels")
+                      for key, label, val in [
+                          ("Natural forest", "natural forest: true conflict", natural),
+                          ("Planted / plantation", "planted / plantation: partly definitional", managed),
+                          ("Tree crops", "tree crops: definitional (EUDR excludes)", crops),
+                          ("Other land", "other land: both see no forest", nf["Other land"])]])
+        st.caption("The bold figures are shares of the GFC2020 non-forest area, so they add up to 100%; the small "
                    "figure is the same cell as a share of all pixels, as in the table.")
     ui.callout("High agreement would not prove either map right: both are built from overlapping satellite "
                "inputs and could share errors. Use this to see <i>where and why</i> they differ.", "info")
@@ -67,10 +66,10 @@ with tabs[0]:
                  category_orders={"category": an.CATEGORY_ORDER}, color_discrete_map=ui.CATEGORY_COLORS,
                  text=cc["n"].astype(str), custom_data=["share"])
     fig.update_traces(hovertemplate="%{y}: %{x} polygons (%{customdata[0]:.0%})<extra>%{fullData.name}</extra>")
-    fig.update_layout(height=200, margin=dict(l=0, r=0, t=10, b=0),
+    fig.update_layout(height=200,
                       xaxis=dict(title="Polygons", tickformat=",d"),
-                      yaxis=dict(title=None), legend=dict(orientation="h", y=-0.45, title=None))
-    st.plotly_chart(fig, use_container_width=True)
+                      yaxis=dict(title=None))
+    ui.chart(fig)
     totals = "; ".join(
         f"{reg}: {int((v['region_name'] == reg).sum())} of {int((df_all_sizes['region_name'] == reg).sum())}"
         for reg in sorted(v["region_name"].unique()))
@@ -92,19 +91,18 @@ with tabs[1]:
                                  "gfc_forest": ":.0%", yopt[ylab]: ":.0%"},
                      labels={"gfc_forest": "GFC2020 forest share", yopt[ylab]: ylab, "region_name": "Region"})
     fig.add_shape(type="line", x0=0, y0=0, x1=1, y1=1, line=dict(dash="dot", color="gray"))
-    fig.update_layout(height=480, margin=dict(l=0, r=0, t=10, b=0),
-                      xaxis=dict(tickformat=".0%", range=[-0.03, 1.03]),
-                      yaxis=dict(tickformat=".0%", range=[-0.03, 1.03]))
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(height=480,
+                      xaxis=dict(tickformat=".0%", range=[-0.05, 1.05]),
+                      yaxis=dict(tickformat=".0%", range=[-0.05, 1.08]))
+    ui.chart(fig)
 
     long = v.melt(id_vars=["id", "region_name"], value_vars=list(an.METRICS), var_name="m", value_name="share")
     long["metric"] = long["m"].map(an.METRICS)
     fig = px.box(long, x="share", y="metric", color="region_name", points="all", orientation="h",
                  color_discrete_map=ui.REGION_COLORS, labels={"share": "Share of polygon area", "metric": ""})
     fig.update_traces(jitter=0.4, pointpos=0, marker=dict(size=4, opacity=0.5))
-    fig.update_layout(height=420, margin=dict(l=0, r=0, t=10, b=0), xaxis=dict(tickformat=".0%"),
-                      legend=dict(orientation="h", y=-0.15, title=None), boxmode="group")
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(height=420, xaxis=dict(tickformat=".0%"), boxmode="group")
+    ui.chart(fig)
     st.caption("Most values sit at 0% or 100%: polygons are small, so a few pixels decide the share.")
 
 # ------------------------------------------------------------------
@@ -129,20 +127,17 @@ with tabs[2]:
     st.markdown("##### How the headline numbers change as small polygons are dropped")
     sens = an.sensitivity(df_all_sizes)
     fig = go.Figure()
-    fig.add_bar(x=sens["min_area_m2"].astype(str), y=sens["n"], name="Polygons kept", yaxis="y2",
-                marker_color="rgba(156,163,175,.35)", hovertemplate="%{y} polygons<extra></extra>")
+    # The number of polygons kept sits under each cut-off, so the chart needs only one y axis.
+    cuts = [f"{int(a):,}<br>n = {n}" for a, n in zip(sens["min_area_m2"], sens["n"], strict=True)]
     for col, name, color in [("gfc_forest", "GFC2020 forest", ui.GFC_COLOR),
                              ("forty_tree", "ForTy trees", ui.FORTY_COLOR),
-                             ("agreement", "Pixel agreement", "#111827")]:
-        fig.add_scatter(x=sens["min_area_m2"].astype(str), y=sens[col], name=name, mode="lines+markers",
-                        line=dict(color=color, width=2.5), hovertemplate="%{y:.0%}<extra>" + name + "</extra>")
-    fig.update_layout(height=360, margin=dict(l=0, r=0, t=10, b=0),
-                      xaxis=dict(title="Minimum polygon area (m²)", type="category"),
-                      yaxis=dict(tickformat=".0%", range=[0, 1.05], title="Mean share"),
-                      yaxis2=dict(overlaying="y", side="right", showgrid=False, title="Polygons kept",
-                                  range=[0, max(1, sens["n"].max()) * 1.1]),
-                      legend=dict(orientation="h", y=-0.25))
-    st.plotly_chart(fig, use_container_width=True)
+                             ("agreement", "Pixel agreement", ui.INK)]:
+        fig.add_scatter(x=cuts, y=sens[col], name=name, mode="lines+markers",
+                        line=dict(color=color, width=2), hovertemplate="%{y:.0%}<extra>" + name + "</extra>")
+    fig.update_layout(height=360,
+                      xaxis=dict(title="Minimum polygon area (m²) and polygons kept", type="category"),
+                      yaxis=dict(tickformat=".0%", range=[0, 1.05], title="Mean share"))
+    ui.chart(fig)
     s0, s100 = sens.iloc[0], sens[sens["min_area_m2"] == 100].iloc[0]
     s5k = sens[sens["min_area_m2"] == 5000].iloc[0]
     st.caption(
@@ -168,10 +163,9 @@ with tabs[2]:
                      text="n", color_discrete_map={"GFC2020 forest": ui.GFC_COLOR, "ForTy trees": ui.FORTY_COLOR},
                      labels={"size": "Polygon size", "share": "Mean share", "region_name": "Region", "n": "Polygons"})
         fig.update_traces(texttemplate="n=%{text}", textposition="outside", textfont_size=10)
-        fig.update_layout(height=380, margin=dict(l=0, r=0, t=30, b=0), yaxis=dict(tickformat=".0%", range=[0, 1.15]),
-                          legend=dict(orientation="h", y=-0.3, title=None))
+        fig.update_layout(height=380, yaxis=dict(tickformat=".0%", range=[0, 1.15]))
         fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
-        st.plotly_chart(fig, use_container_width=True)
+        ui.chart(fig)
     with c2:
         st.dataframe(bs[["size", "n", "gfc_forest", "forty_tree", "agreement", "agreement_sd"]],
                      hide_index=True, use_container_width=True,
@@ -197,8 +191,8 @@ with tabs[2]:
                      labels={"area_m2": "Polygon area (m², log scale)", "pixel_agreement": "Pixel agreement",
                              "region_name": "Region"}, hover_data=["id", "source_year"])
     fig.add_vline(x=100, line_dash="dot", annotation_text="1 pixel", line_color="gray")
-    fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), yaxis=dict(tickformat=".0%"))
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(height=320, yaxis=dict(tickformat=".0%"))
+    ui.chart(fig)
 
 # ------------------------------------------------------------------
 # Confidence
@@ -209,9 +203,9 @@ with tabs[3]:
     fig = px.box(v, x="category", y="forty_conf_mean", color="category", points="all",
                  category_orders={"category": an.CATEGORY_ORDER}, color_discrete_map=ui.CATEGORY_COLORS,
                  labels={"category": "", "forty_conf_mean": "Mean ForTy confidence in polygon"})
-    fig.update_layout(height=380, margin=dict(l=0, r=0, t=10, b=0), showlegend=False,
+    fig.update_layout(height=380, showlegend=False,
                       yaxis=dict(tickformat=".0%"))
-    st.plotly_chart(fig, use_container_width=True)
+    ui.chart(fig)
     t = v.groupby("category")["forty_conf_mean"].agg(["count", "mean", "median"]).reindex(an.CATEGORY_ORDER).dropna()
     st.dataframe(t.rename(columns={"count": "Polygons", "mean": "Mean confidence", "median": "Median"}),
                  use_container_width=True,
@@ -234,12 +228,13 @@ with tabs[4]:
                   color_discrete_map={"GFC2020 forest": ui.GFC_COLOR, "ForTy trees": ui.FORTY_COLOR},
                   hover_data=["n"], labels={"source_year": "Year cleared", "share": "Mean share",
                                             "region_name": "Region"})
-    fig.update_layout(height=340, margin=dict(l=0, r=0, t=30, b=0), yaxis=dict(tickformat=".0%", range=[0, 1.05]),
-                      legend=dict(orientation="h", y=-0.25, title=None))
+    fig.update_layout(height=340, yaxis=dict(tickformat=".0%", range=[0, 1.05]))
     fig.update_xaxes(dtick=1)
-    st.plotly_chart(fig, use_container_width=True)
+    fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
+    ui.chart(fig)
     st.dataframe(yr.pivot(index="source_year", columns="region_name", values="n").fillna(0).astype(int),
-                 use_container_width=True)
+                 use_container_width=True,
+                 column_config={"source_year": st.column_config.NumberColumn("Year cleared", format="%d")})
     st.caption("Polygons per year. The single 2026 polygon is an outlier and is flagged.")
 
 # ------------------------------------------------------------------
@@ -251,5 +246,7 @@ with tabs[5]:
                 "before their numbers are used.")
     if not fl.empty:
         st.dataframe(fl, hide_index=True, use_container_width=True,
-                     column_config={"area_m2": st.column_config.NumberColumn("Area (m²)", format="%.0f"),
+                     column_config={"id": "ID", "region": "Region",
+                                    "year": st.column_config.NumberColumn("Year", format="%d"),
+                                    "area_m2": st.column_config.NumberColumn("Area (m²)", format="%.0f"),
                                     "reasons": st.column_config.TextColumn("Why", width="large")})

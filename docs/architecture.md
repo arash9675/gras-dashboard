@@ -54,7 +54,7 @@ app/
     agent.py              the question loop and the number check
     prompts.py            the system prompt and suggested questions
   ui/
-    theme.py              Material 3 stylesheet and drawing helpers (card, kpi, legend ...)
+    theme.py              Stylesheet, chart template and drawing helpers (card, kpi, chart, legend ...)
     state.py              chosen polygon set and datasets, cached data, filters
     mapview.py            Python side of the map component
     components/maplibre/  the map itself (MapLibre GL + OpenStreetMap), one HTML file
@@ -93,7 +93,7 @@ without a key.
 | `pipeline/startup.py` | First boot: import the reference set, fit clusters. Safe to rerun | `main()`; CLI `python -m pipeline.startup [--refit --k N]` |
 | `analytics/metrics.py` | Pandas functions over the polygon table: intervals, cross-tab, size effects, flags, headline numbers | `metric_table()`, `agreement_matrix()`, `sensitivity()`, `headline()` ... |
 | `analytics/insights.py` | The eleven named insight queries: run a `q_*` view for one set, write its one-line answer, draw its chart | `INSIGHTS`, `run()`, `definition()` |
-| `ui/theme.py` | Material styling and small HTML helpers | `inject_css()`, `card()`, `kpi()`, `callout()`, `legend()`, `pct()` |
+| `ui/theme.py` | Stylesheet, chart template and small HTML helpers | `inject_css()`, `card()`, `kpi()`, `tally()`, `chart()`, `callout()`, `legend()`, `pct()` |
 | `ui/state.py` | What the user has chosen, and data loading with caching; the checkbox filters | `current_set_id()`, `current_datasets()`, `polygons()`, `filter_bar()`, `page_header()` |
 | `ui/mapview.py` + `components/maplibre` | The map: polygons and centroid dots, fit-to-filter, click to select, optional Earth Engine dataset layer (tile URLs cached under an hour) | `map_view()`, `dataset_layer()` |
 | `assistant/tools.py` | The six tools Gemini may call. Each runs for the chosen set, checks its arguments and reads through the read-only role; each call is recorded for the trace | `DECLARATIONS`, `call()` |

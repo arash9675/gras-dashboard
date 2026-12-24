@@ -5,7 +5,7 @@ inside 198 hand-drawn deforestation polygons (clearings after 2020 in Uganda and
 The question: did each 2020 map show the trees that were later cleared, where do the maps disagree,
 and what can each one safely be used for?
 
-Stack: PostgreSQL 16 + PostGIS · Google Earth Engine · Streamlit with Google Material 3 styling ·
+Stack: PostgreSQL 16 + PostGIS · Google Earth Engine · Streamlit with its own stylesheet and chart template ·
 MapLibre GL + OpenStreetMap · Plotly · Docker Compose.
 
 **Live demo:** <https://difference-totals-marilyn-lafayette.trycloudflare.com>. It runs on my own small
@@ -134,7 +134,7 @@ app/
   pipeline/    Earth Engine, extraction runs, uploads and cache, k-means, start-up
   analytics/   metrics for the analysis pages, the insight query library
   assistant/   Gemini tools over the insight queries, chart specs, the question loop
-  ui/          Material theme, page state and filters, map component
+  ui/          Stylesheet and chart template, page state and filters, map component
   views/       one script per page
 db/init.sql    the whole schema (tables, views, insight queries, read-only role), safe to rerun
 data/          reference GeoJSON and its saved Earth Engine results

@@ -138,8 +138,7 @@ def render(spec: dict, df: pd.DataFrame):
     else:
         fig = px.bar(df, barmode={"stacked_bar": "relative", "grouped_bar": "group"}.get(spec["chart"], "group"),
                      **kwargs)
-    fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), font=dict(family="Roboto"),
-                      legend=dict(orientation="h", y=-0.25, title=None), plot_bgcolor="white",
+    fig.update_layout(height=320, legend=dict(title=None),
                       yaxis_title=None, xaxis_title=None)
     if is_share:
         fig.update_yaxes(tickformat=".0%")

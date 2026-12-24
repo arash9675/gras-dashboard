@@ -5,6 +5,8 @@ so every card redraws from the selected polygon set's current results.
 """
 from __future__ import annotations
 
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
@@ -28,8 +30,7 @@ if sid is None or ui.polygons().empty:
 cols = st.columns(2, gap="medium")
 for n, row in enumerate(saved.itertuples()):
     with cols[n % 2]:
-        c = ui.card()
-        c.markdown(f'<div class="md-cardtitle">{row.title}</div>', unsafe_allow_html=True)
+        c = ui.card(escape(row.title))
         spec = row.spec
         clean, problems = specs.validate(spec, sid)
         if problems:
@@ -38,7 +39,7 @@ for n, row in enumerate(saved.itertuples()):
             data = specs.data(clean, sid)
             fig = specs.render(clean, data)
             if fig is not None:
-                c.plotly_chart(fig, use_container_width=True, key=f"dash_{row.id}")
+                ui.chart(fig, c, key=f"dash_{row.id}")
             else:
                 c.dataframe(data, hide_index=True, use_container_width=True)
         source = insights.BY_KEY.get(spec.get("source"))

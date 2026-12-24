@@ -33,8 +33,8 @@ c = st.columns(5)
 n_reg = v["region_name"].value_counts()
 ui.kpi(c[0], "Polygons in statistics", f"{len(v)}", " · ".join(f"{k} {n}" for k, n in n_reg.items())
        + (f"<br>{n_small} too small, left out" if n_small else ""))
-ui.kpi(c[1], "GFC2020 says forest", ui.pct(h["gfc_forest"]), "mean share of polygon area")
-ui.kpi(c[2], "ForTy says trees", ui.pct(h["forty_tree"]), "classes 1-5, mean share")
+ui.kpi(c[1], "GFC2020 says forest", ui.pct(h["gfc_forest"]), "mean share of polygon area", ui.GFC_COLOR)
+ui.kpi(c[2], "ForTy says trees", ui.pct(h["forty_tree"]), "classes 1-5, mean share", ui.FORTY_COLOR)
 ui.kpi(c[3], "Pixel agreement", ui.pct(h["agreement"]), "forest vs non-forest, same pixel")
 ui.kpi(c[4], "Tree crops / agroforestry", ui.pct(h["treecrops"]), "ForTy class 5, mean share")
 
@@ -53,11 +53,10 @@ with left:
                     error_x=dict(type="data", symmetric=False, array=d["hi"] - d["mean"],
                                  arrayminus=d["mean"] - d["lo"], thickness=1.2, width=3),
                     hovertemplate="%{y}: %{x:.0%}<extra>" + metric + "</extra>")
-    fig.update_layout(barmode="group", height=360, margin=dict(l=0, r=10, t=10, b=0),
+    fig.update_layout(barmode="group", height=360,
                       xaxis=dict(tickformat=".0%", range=[0, 1], title=None),
-                      yaxis=dict(title=None, autorange="reversed"),
-                      legend=dict(orientation="h", y=-0.15, x=0))
-    st.plotly_chart(fig, use_container_width=True)
+                      yaxis=dict(title=None, autorange="reversed"))
+    ui.chart(fig)
 
 with right:
     st.subheader("What ForTy thinks the trees were")
@@ -67,13 +66,11 @@ with right:
     for cls, color in ui.FORTY_CLASS_COLORS.items():
         d = comp[comp["class"] == cls]
         fig.add_bar(name=cls, y=d["region_name"], x=d["share"], orientation="h", marker_color=color,
-                    marker_line=dict(color="rgba(0,0,0,.25)", width=0.5),
                     hovertemplate="%{y}: %{x:.0%}<extra>" + cls + "</extra>")
-    fig.update_layout(barmode="stack", height=360, margin=dict(l=0, r=10, t=10, b=0),
+    fig.update_layout(barmode="stack", height=360,
                       xaxis=dict(tickformat=".0%", range=[0, 1], title=None),
-                      yaxis=dict(title=None, autorange="reversed"),
-                      legend=dict(orientation="h", y=-0.15, x=0))
-    st.plotly_chart(fig, use_container_width=True)
+                      yaxis=dict(title=None, autorange="reversed"))
+    ui.chart(fig)
 
 st.subheader("What this means")
 lines = []

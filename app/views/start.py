@@ -1,6 +1,8 @@
 """Choose data: pick a saved polygon set or upload a new one, then open the map."""
 from __future__ import annotations
 
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
@@ -34,12 +36,12 @@ with left:
     labels = {}
     for _, s in sets.iterrows():
         yrs = (f"{int(s['year_min'])}–{int(s['year_max'])}" if pd.notna(s["year_min"]) else "no years")
-        flag = "📌 " if s["pinned"] else ""
+        flag = " (reference)" if s["pinned"] else ""
         cached = "cached" if pd.notna(s["run_id"]) else "not calculated"
-        labels[int(s["id"])] = f"{flag}{s['name']} · {int(s['n_polygons'])} polygons · {yrs} · {cached}"
+        labels[int(s["id"])] = f"{s['name']}{flag}, {int(s['n_polygons'])} polygons, {yrs}, {cached}"
     ids = list(labels)
     pick = c.selectbox("Cached polygon sets", ids, index=ids.index(sid) if sid in ids else 0,
-                       format_func=labels.get, help="📌 = reference set, always kept")
+                       format_func=labels.get, help="The reference set is always kept")
     if pick != sid:
         st.session_state["set_id"] = sid = pick
         st.session_state.pop("sel_polygon", None)
@@ -51,7 +53,8 @@ with left:
     n_cl = df.loc[df["cluster_id"].notna(), "cluster_name"].nunique() if not df.empty else 0
     chips = [f"{s['n_polygons']} polygons", f"{s['n_subpixel']} smaller than a pixel",
              f"{n_cl} location clusters", f"file: {s['source_filename'] or '–'}"]
-    c.markdown("".join(f'<span class="md-chip">{x}</span>' for x in chips), unsafe_allow_html=True)
+    c.markdown('<div class="g-facts">' + "".join(f"<span>{escape(x)}</span>" for x in chips) + "</div>",
+               unsafe_allow_html=True)
     if not df.empty:
         cl = df["cluster_name"].value_counts()
         c.caption("Clusters: " + " · ".join(f"{k} ({v})" for k, v in cl.items()))
